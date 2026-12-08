@@ -453,7 +453,7 @@ body {
     // ==========================================================
     // ★★★ SETUP — ISI ID NPOINT DI SINI ★★★
     // ==========================================================
-    const REMOTE_BLOB_ID = "ISI_ID_NPOINT_DISINI"; 
+    const REMOTE_BLOB_ID = "7e8f12ae358e3e45da9c"; 
     const REMOTE_BASE    = "https://api.npoint.io";
 
     const ADMIN_PW = "2468";
@@ -562,7 +562,7 @@ body {
     function loadLocal() { try { const r = localStorage.getItem(LS_KEY); if (r) applyRemote(JSON.parse(r)); } catch (e) {} }
 
     async function loadRemote() {
-        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "ISI_ID_NPOINT_DISINI") return false;
+        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === ("") return false;
         try {
             const r = await fetch(`${REMOTE_BASE}/${REMOTE_BLOB_ID}`, { cache: "no-store" });
             if (!r.ok) return false;
@@ -575,7 +575,7 @@ body {
     }
 
     async function saveRemote() {
-        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "7e8f12ae358e3e45da9c") return { ok: false, reason: "no-id" };
+        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === ("") return { ok: false, reason: "no-id" };
         try {
             // npoint pakai PATCH buat update
             const r = await fetch(`${REMOTE_BASE}/${REMOTE_BLOB_ID}`, {
