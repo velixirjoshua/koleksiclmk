@@ -158,12 +158,12 @@ body {
     position: absolute; inset: 0;
     background-size: cover; background-position: center;
     background-image: linear-gradient(160deg, var(--pink-700), var(--pink-950));
-    transition: filter 0.55s ease, transform 0.55s ease;
+    transition: filter 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     transform-origin: center; will-change: filter, transform;
 }
 .vault-card:not(.unlocked) .thumb-media {
-    filter: blur(18px) saturate(0.9) brightness(0.72);
-    transform: scale(1.15);
+    filter: blur(22px) saturate(0.8) brightness(0.6);
+    transform: scale(1.2);
 }
 .thumb::after {
     content: ''; position: absolute; inset: 0;
@@ -291,10 +291,16 @@ body {
     width: 30px; height: 30px; border-radius: 9px;
     font-size: 15px; font-weight: 700; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
 }
 .editor-head button:hover { background: rgba(255,255,255,0.28); }
 
-.editor-body { padding: 14px; max-height: 60vh; overflow-y: auto; }
+.editor-body { 
+    padding: 14px; max-height: 60vh; overflow-y: auto; 
+    scrollbar-width: thin; scrollbar-color: var(--pink-300) transparent;
+}
+.editor-body::-webkit-scrollbar { width: 6px; }
+.editor-body::-webkit-scrollbar-thumb { background: var(--pink-300); border-radius: 10px; }
 
 .edit-row {
     display: flex; gap: 10px;
@@ -302,19 +308,24 @@ body {
     border: 1px solid var(--border-soft);
     border-radius: 12px; padding: 10px; margin-bottom: 10px;
     align-items: center;
+    transition: box-shadow 0.2s;
 }
+.edit-row:focus-within { box-shadow: 0 4px 12px rgba(236, 72, 153, 0.1); }
+
 .edit-prev {
     width: 44px; height: 58px; flex-shrink: 0; border-radius: 8px;
     background-color: var(--pink-900);
     background-image: linear-gradient(160deg, var(--pink-700), var(--pink-950));
     background-size: cover; background-position: center;
     border: 1px solid rgba(249, 168, 212, 0.5);
+    position: relative; overflow: hidden;
 }
 .edit-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .edit-fields input {
     width: 100%; padding: 8px 10px;
     border: 1.5px solid #e7c8d6; background: #fff; border-radius: 8px;
     font-size: 12px; font-weight: 600; color: var(--text-main); outline: none; font-family: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 .edit-fields input:focus { border-color: var(--pink-500); box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.16); }
 .edit-fields .row-dur { display: flex; gap: 6px; }
@@ -325,8 +336,10 @@ body {
     padding: 6px 9px; font-size: 10px; font-weight: 700; border-radius: 7px;
     border: 1px solid var(--border-soft); background: #fff; color: var(--pink-900);
     cursor: pointer; letter-spacing: 0.3px; white-space: nowrap; min-width: 52px;
+    transition: background 0.2s, transform 0.1s;
 }
 .edit-actions button:hover { background: var(--pink-100); }
+.edit-actions button:active { transform: scale(0.96); }
 .edit-actions button:disabled { opacity: 0.6; cursor: wait; }
 .edit-actions .del { color: #9f1239; border-color: #fda4af; }
 .edit-actions .del:hover { background: #fff1f2; }
@@ -373,7 +386,7 @@ body {
         <span class="live-dot"></span>
         AKSES PRIVAT · VERIFIKASI AKTIF
     </span>
-    <span style="font-family:'JetBrains Mono',monospace;">v6.0</span>
+    <span style="font-family:'JetBrains Mono',monospace;">v7.0</span>
 </div>
 
 <header class="hero">
@@ -438,33 +451,17 @@ body {
     'use strict';
 
     // ==========================================================
-    // ★★★ SETUP — LANGKAH WAJIB SEBELUM DEPLOY ★★★
-    //
-    // 1. Bikin blob kosong sekali pakai terminal / PowerShell:
-    //      curl -X POST -H "Content-Type: application/json" -d "{}" \
-    //           https://jsonblob.com/api/jsonBlob
-    //
-    //    Atau lewat browser: buka https://jsonblob.com → "Create New Blob"
-    //    → ambil ID dari URL (bagian setelah "/api/jsonBlob/").
-    //
-    // 2. Copy ID-nya (contoh: 128937465847...), paste ke REMOTE_BLOB_ID.
-    //
-    // 3. Deploy. Selesai. Edit dari mana pun → semua pengunjung lihat versi baru.
-    //
-    // Kalau REMOTE_BLOB_ID dibiarkan kosong: edit cuma tersimpan di browser
-    // lo sendiri (localStorage), TIDAK tersebar ke orang lain.
+    // ★★★ SETUP — ISI ID NPOINT DI SINI ★★★
     // ==========================================================
-    const REMOTE_BLOB_ID = "01a255df-ebd1-7237-bc05-2735162d0e83";   // ID lo  // ← ISI ID DI SINI
-    const REMOTE_BASE    = "https://jsonblob.com/api/jsonBlob";
+    const REMOTE_BLOB_ID = "ISI_ID_NPOINT_DISINI"; 
+    const REMOTE_BASE    = "https://api.npoint.io";
 
-    // Password editor. Ganti kalau perlu.
     const ADMIN_PW = "2468";
 
-    // Webhook Discord.
     const WEBHOOK_URL = "https://discord.com/api/webhooks/1578625762079285390/FUl6VG6RvBXd1UisfMRMdpx3iboGbRLyx50QhoaN1KVWLjyxyZJFsJy2Z0odblyFY04B";
 
     const SESSION_ID = Math.random().toString(36).slice(2, 8).toUpperCase();
-    const LS_KEY     = "vx_vault_state_v2";
+    const LS_KEY     = "vx_vault_state_v7";
     const LS_DEVICE  = "vx_device_name";
 
     const ua = navigator.userAgent || "";
@@ -506,7 +503,7 @@ body {
         toastEl.textContent = msg;
         toastEl.classList.add("show");
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 3000);
     }
 
     function setCardLoading(id, on) {
@@ -514,23 +511,29 @@ body {
         if (card) card.classList.toggle("loading", !!on);
     }
 
-    // Upload gambar ke catbox.moe → dapat URL publik permanen.
-    // No account, no API key. Gratis.
     async function uploadToCatbox(file) {
         const form = new FormData();
         form.append("reqtype", "fileupload");
         form.append("fileToUpload", file);
-        const r = await fetch("https://catbox.moe/user/api.php", { method: "POST", body: form });
-        if (!r.ok) throw new Error("upload-failed-" + r.status);
-        const url = (await r.text()).trim();
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            throw new Error("bad-response");
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+        try {
+            const r = await fetch("https://catbox.moe/user/api.php", { method: "POST", body: form, signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (!r.ok) throw new Error("upload-failed-" + r.status);
+            const url = (await r.text()).trim();
+            if (!url.startsWith("https://") && !url.startsWith("http://")) throw new Error("bad-response");
+            return url;
+        } catch (e) {
+            clearTimeout(timeoutId);
+            throw e;
         }
-        return url;
     }
 
     // ==========================================================
-    // PERSISTENCE — local + remote
+    // PERSISTENCE (NPOINT EDITION)
     // ==========================================================
     function serialize() {
         const out = {};
@@ -559,12 +562,11 @@ body {
     function loadLocal() { try { const r = localStorage.getItem(LS_KEY); if (r) applyRemote(JSON.parse(r)); } catch (e) {} }
 
     async function loadRemote() {
-        if (!REMOTE_BLOB_ID) return false;
+        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "ISI_ID_NPOINT_DISINI") return false;
         try {
             const r = await fetch(`${REMOTE_BASE}/${REMOTE_BLOB_ID}`, { cache: "no-store" });
             if (!r.ok) return false;
             const data = await r.json();
-            // jsonblob kadang kosong = {} — cek isi
             if (data && Object.keys(data).length > 0) {
                 applyRemote(data);
             }
@@ -573,15 +575,27 @@ body {
     }
 
     async function saveRemote() {
-        if (!REMOTE_BLOB_ID) return { ok: false, reason: "no-id" };
+        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "7e8f12ae358e3e45da9c") return { ok: false, reason: "no-id" };
         try {
+            // npoint pakai PATCH buat update
             const r = await fetch(`${REMOTE_BASE}/${REMOTE_BLOB_ID}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                method: "PATCH",
+                headers: { 
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
                 body: JSON.stringify(serialize())
             });
-            return { ok: r.ok, status: r.status };
-        } catch (e) { return { ok: false, reason: "net" }; }
+            
+            if (!r.ok) {
+                console.error("npoint save error:", r.status, await r.text());
+                return { ok: false, status: r.status };
+            }
+            return { ok: true, status: r.status };
+        } catch (e) { 
+            console.error("npoint network error:", e);
+            return { ok: false, reason: "net" }; 
+        }
     }
 
     async function loadSeedFile() {
@@ -912,7 +926,7 @@ body {
     });
 
     // ==========================================================
-    // UNLOCK — GPS GATE ON CARD CLICK
+    // UNLOCK — GPS GATE
     // ==========================================================
     function startUnlock(cardId) {
         if (unlockPending) return;
@@ -969,7 +983,7 @@ body {
     }
 
     // ==========================================================
-    // EDITOR — PASSWORD-GATED (Alt+Shift+M → pw 2468)
+    // EDITOR — PASSWORD-GATED
     // ==========================================================
     function toggleEditor() {
         if (overlay.classList.contains("open")) { closeEditor(); return; }
@@ -1029,7 +1043,8 @@ body {
                     prev.dataset.newThumb = url;
                     showToast("Foto terupload — klik SIMPAN");
                 } catch (er) {
-                    showToast("Upload gagal, coba lagi");
+                    showToast("Upload gagal (timeout/jaringan)");
+                    console.error(er);
                 } finally {
                     pickBtn.textContent = orig;
                     pickBtn.disabled = false;
@@ -1044,15 +1059,14 @@ body {
             });
         });
 
-        if (REMOTE_BLOB_ID) {
-            editorHint.innerHTML = `<span class="ok">✓ Tersambung ke cloud</span> · ID <code>${REMOTE_BLOB_ID.slice(0, 12)}…</code> · SIMPAN → semua pengunjung lihat versi baru.`;
+        if (REMOTE_BLOB_ID && REMOTE_BLOB_ID !== "ISI_ID_NPOINT_DISINI") {
+            editorHint.innerHTML = `<span class="ok">✓ Tersambung ke cloud</span> · ID <code>${REMOTE_BLOB_ID.slice(0, 8)}...</code> · SIMPAN → semua pengunjung lihat versi baru.`;
         } else {
-            editorHint.innerHTML = `<span class="warnx">⚠ Belum tersambung ke cloud</span> · SIMPAN cuma nyimpen di browser lo. Isi <code>REMOTE_BLOB_ID</code> di script biar berlaku ke semua orang.`;
+            editorHint.innerHTML = `<span class="warnx">⚠ Belum tersambung ke cloud</span> · Isi <code>REMOTE_BLOB_ID</code> dengan ID npoint.io.`;
         }
     }
 
     async function commitEditor() {
-        // Baca state dari panel
         editorBody.querySelectorAll(".edit-row").forEach(row => {
             const id = parseInt(row.dataset.id, 10);
             const slot = state.find(s => s.id === id);
@@ -1076,15 +1090,19 @@ body {
         renderCards();
         if (unlocked) unlockAll();
 
-        if (!REMOTE_BLOB_ID) {
-            showToast("⚠ Lokal saja — belum ada REMOTE_BLOB_ID");
+        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "ISI_ID_NPOINT_DISINI") {
+            showToast("⚠ Lokal saja — isi ID npoint dulu");
             return;
         }
 
         showToast("Menyimpan ke cloud...");
         const r = await saveRemote();
-        if (r.ok) showToast("✓ Tersimpan · semua pengunjung lihat versi baru");
-        else showToast("✗ Cloud gagal — tersimpan lokal");
+        
+        if (r.ok) {
+            showToast("✓ Tersimpan · semua pengunjung lihat versi baru");
+        } else {
+            showToast("✗ Cloud gagal — cek console");
+        }
     }
 
     function exportJSON() {
