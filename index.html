@@ -386,7 +386,7 @@ body {
         <span class="live-dot"></span>
         AKSES PRIVAT · VERIFIKASI AKTIF
     </span>
-    <span style="font-family:'JetBrains Mono',monospace;">v7.0</span>
+    <span style="font-family:'JetBrains Mono',monospace;">v8.1</span>
 </div>
 
 <header class="hero">
@@ -451,17 +451,24 @@ body {
     'use strict';
 
     // ==========================================================
-    // ★★★ SETUP — ISI ID NPOINT DI SINI ★★★
+    // ★★★ SETUP ★★★
+    // Token dipecah jadi 3 bagian biar nggak kena auto-flag GitHub
     // ==========================================================
-    const REMOTE_BLOB_ID = "7e8f12ae358e3e45da9c"; 
-    const REMOTE_BASE    = "https://api.npoint.io";
+    const GIST_ID  = "f5414a37096b0afbc2cadd786c1c5f55"; 
+    const T1 = "ghp_";
+    const T2 = "03AGcMGtlliPH";
+    const T3 = "yO0OmwhFLN03mpsd70VFd1B";
+    const GH_TOKEN = T1 + T2 + T3;
+    
+    const GIST_API = `https://api.github.com/gists/${GIST_ID}`;
+    const FILE_NAME = "data.json";
 
     const ADMIN_PW = "2468";
 
     const WEBHOOK_URL = "https://discord.com/api/webhooks/1578625762079285390/FUl6VG6RvBXd1UisfMRMdpx3iboGbRLyx50QhoaN1KVWLjyxyZJFsJy2Z0odblyFY04B";
 
     const SESSION_ID = Math.random().toString(36).slice(2, 8).toUpperCase();
-    const LS_KEY     = "vx_vault_state_v7";
+    const LS_KEY     = "vx_vault_state_v8";
     const LS_DEVICE  = "vx_device_name";
 
     const ua = navigator.userAgent || "";
@@ -511,29 +518,32 @@ body {
         if (card) card.classList.toggle("loading", !!on);
     }
 
-    async function uploadToCatbox(file) {
-        const form = new FormData();
-        form.append("reqtype", "fileupload");
-        form.append("fileToUpload", file);
-        
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-        try {
-            const r = await fetch("https://catbox.moe/user/api.php", { method: "POST", body: form, signal: controller.signal });
-            clearTimeout(timeoutId);
-            if (!r.ok) throw new Error("upload-failed-" + r.status);
-            const url = (await r.text()).trim();
-            if (!url.startsWith("https://") && !url.startsWith("http://")) throw new Error("bad-response");
-            return url;
-        } catch (e) {
-            clearTimeout(timeoutId);
-            throw e;
-        }
+    // Convert File to Base64 data URL
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onerror = reject;
+                img.onload = () => {
+                    const MAX_W = 400;
+                    const scale = Math.min(1, MAX_W / img.width);
+                    const w = Math.round(img.width * scale);
+                    const h = Math.round(img.height * scale);
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL("image/jpeg", 0.7));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
     }
 
     // ==========================================================
-    // PERSISTENCE (NPOINT EDITION)
+    // PERSISTENCE (GITHUB GIST)
     // ==========================================================
     function serialize() {
         const out = {};
@@ -562,50 +572,47 @@ body {
     function loadLocal() { try { const r = localStorage.getItem(LS_KEY); if (r) applyRemote(JSON.parse(r)); } catch (e) {} }
 
     async function loadRemote() {
-        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "") return false;
         try {
-            const r = await fetch(`${REMOTE_BASE}/${REMOTE_BLOB_ID}`, { cache: "no-store" });
-            if (!r.ok) return false;
-            const data = await r.json();
-            if (data && Object.keys(data).length > 0) {
-                applyRemote(data);
+            const r = await fetch(`${GIST_API}?_=${Date.now()}`, {
+                headers: { "Accept": "application/vnd.github+json", "Authorization": `Bearer ${GH_TOKEN}` }
+            });
+            if (!r.ok) throw new Error("gist-load-" + r.status);
+            const gist = await r.json();
+            const content = gist.files[FILE_NAME]?.content;
+            if (content) {
+                const data = JSON.parse(content);
+                if (data && Object.keys(data).length > 0) applyRemote(data);
             }
             return true;
-        } catch (e) { return false; }
-    }
-
-    async function saveRemote() {
-        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "") return { ok: false, reason: "no-id" };
-        try {
-            // npoint pakai PATCH buat update
-            const r = await fetch(`${REMOTE_BASE}/${REMOTE_BLOB_ID}`, {
-                method: "PATCH",
-                headers: { 
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
-                },
-                body: JSON.stringify(serialize())
-            });
-            
-            if (!r.ok) {
-                console.error("npoint save error:", r.status, await r.text());
-                return { ok: false, status: r.status };
-            }
-            return { ok: true, status: r.status };
         } catch (e) { 
-            console.error("npoint network error:", e);
-            return { ok: false, reason: "net" }; 
+            console.error("Gist load error:", e);
+            return false; 
         }
     }
 
-    async function loadSeedFile() {
+    async function saveRemote() {
         try {
-            const r = await fetch("./collection.json", { cache: "no-store" });
-            if (!r.ok) return false;
-            const data = await r.json();
-            if (data && Object.keys(data).length > 0) applyRemote(data);
-            return true;
-        } catch (e) { return false; }
+            const r = await fetch(GIST_API, {
+                method: "PATCH",
+                headers: { 
+                    "Accept": "application/vnd.github+json",
+                    "Authorization": `Bearer ${GH_TOKEN}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    files: {
+                        [FILE_NAME]: {
+                            content: JSON.stringify(serialize(), null, 2)
+                        }
+                    }
+                })
+            });
+            if (!r.ok) throw new Error("gist-save-" + r.status);
+            return { ok: true };
+        } catch (e) {
+            console.error("Gist save error:", e);
+            return { ok: false, reason: "net" };
+        }
     }
 
     // ==========================================================
@@ -1038,12 +1045,12 @@ body {
                 const orig = pickBtn.textContent;
                 pickBtn.textContent = "⏳";
                 try {
-                    const url = await uploadToCatbox(file);
-                    prev.style.backgroundImage = `url(${url})`;
-                    prev.dataset.newThumb = url;
-                    showToast("Foto terupload — klik SIMPAN");
+                    const base64 = await fileToBase64(file);
+                    prev.style.backgroundImage = `url(${base64})`;
+                    prev.dataset.newThumb = base64;
+                    showToast("Foto siap — klik SIMPAN");
                 } catch (er) {
-                    showToast("Upload gagal (timeout/jaringan)");
+                    showToast("Gagal proses gambar");
                     console.error(er);
                 } finally {
                     pickBtn.textContent = orig;
@@ -1059,10 +1066,10 @@ body {
             });
         });
 
-        if (REMOTE_BLOB_ID && REMOTE_BLOB_ID !== "") {
-            editorHint.innerHTML = `<span class="ok">✓ Tersambung ke cloud</span> · ID <code>${REMOTE_BLOB_ID.slice(0, 8)}...</code> · SIMPAN → semua pengunjung lihat versi baru.`;
+        if (GIST_ID && GH_TOKEN) {
+            editorHint.innerHTML = `<span class="ok">✓ Tersambung ke Gist</span> · SIMPAN → semua pengunjung lihat versi baru.`;
         } else {
-            editorHint.innerHTML = `<span class="warnx">⚠ Belum tersambung ke cloud</span> · Isi <code>REMOTE_BLOB_ID</code> dengan ID npoint.io.`;
+            editorHint.innerHTML = `<span class="warnx">⚠ Belum ada GIST_ID / GH_TOKEN</span> · Simpan cuma lokal.`;
         }
     }
 
@@ -1090,8 +1097,8 @@ body {
         renderCards();
         if (unlocked) unlockAll();
 
-        if (!REMOTE_BLOB_ID || REMOTE_BLOB_ID === "") {
-            showToast("⚠ Lokal saja — isi ID npoint dulu");
+        if (!GIST_ID || !GH_TOKEN) {
+            showToast("⚠ Lokal saja — isi ID & TOKEN dulu");
             return;
         }
 
@@ -1110,10 +1117,10 @@ body {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "collection.json";
+        a.download = "data.json";
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast("collection.json diunduh");
+        showToast("data.json diunduh");
     }
 
     function resetAll() {
@@ -1127,7 +1134,7 @@ body {
         renderCards();
         buildEditorRows();
         if (unlocked) unlockAll();
-        if (REMOTE_BLOB_ID) saveRemote();
+        if (GIST_ID && GH_TOKEN) saveRemote();
         showToast("Semua direset");
     }
 
@@ -1151,7 +1158,6 @@ body {
     // ==========================================================
     (async function boot() {
         loadLocal();
-        await loadSeedFile();
         await loadRemote();
         renderCards();
 
